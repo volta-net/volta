@@ -51,7 +51,7 @@
   },
   "devDependencies": {
     "@nuxt/eslint": "^1.17.0",
-    "@types/node": "^25.9.12",
+    "@types/node": "^26.6.12",
     "eslint": "^10.16.0",
     "typescript": "^6.0.3",
     "vue-tsc": "3.3.11"
