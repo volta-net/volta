@@ -146,3 +146,17 @@ export async function getValidAccessToken(event: H3Event): Promise<string> {
     })
   }
 }
+
+/**
+ * Octokit types int64 fields (`id`, `installation_id`, ...) as `number | bigint`.
+ * GitHub sends them as JSON numbers, so they are always numbers at runtime.
+ */
+export type GitHubId = number | bigint
+
+export function toGitHubId(id: GitHubId): number {
+  const value = Number(id)
+  if (!Number.isSafeInteger(value)) {
+    throw new Error(`GitHub ID ${id} exceeds Number.MAX_SAFE_INTEGER`)
+  }
+  return value
+}

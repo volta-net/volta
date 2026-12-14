@@ -25,7 +25,7 @@ export default defineEventHandler(async (event) => {
       )
 
       const account = installation.account
-      const accountId = account?.id
+      const accountId = account ? toGitHubId(account.id) : undefined
 
       // Account can be a User or Enterprise - extract common fields
       const login = account && 'login' in account ? account.login : account?.name
@@ -43,10 +43,10 @@ export default defineEventHandler(async (event) => {
 
       // Default response for unsynced installation
       const defaultResponse = {
-        id: installation.id,
+        id: toGitHubId(installation.id),
         account: { login, avatar: account?.avatar_url, type },
         repositories: allRepos.map(repo => ({
-          id: repo.id,
+          id: toGitHubId(repo.id),
           name: repo.name,
           fullName: repo.full_name,
           private: repo.private,
@@ -114,10 +114,10 @@ export default defineEventHandler(async (event) => {
         }
 
         return {
-          id: installation.id,
+          id: toGitHubId(installation.id),
           account: { login, avatar: account?.avatar_url, type },
           repositories: allRepos.map(repo => ({
-            id: repo.id,
+            id: toGitHubId(repo.id),
             name: repo.name,
             fullName: repo.full_name,
             private: repo.private,
@@ -127,12 +127,12 @@ export default defineEventHandler(async (event) => {
             archived: repo.archived,
             disabled: repo.disabled,
             syncEnabled: null,
-            syncing: syncedRepoMap.get(repo.id)?.syncing ?? false,
-            lastSyncedAt: syncedRepoMap.get(repo.id)?.lastSyncedAt?.toISOString() ?? null,
+            syncing: syncedRepoMap.get(toGitHubId(repo.id))?.syncing ?? false,
+            lastSyncedAt: syncedRepoMap.get(toGitHubId(repo.id))?.lastSyncedAt?.toISOString() ?? null,
             createdAt: repo.created_at,
             updatedAt: repo.updated_at,
-            synced: syncedRepoMap.has(repo.id),
-            subscription: subscriptionMap.get(repo.id),
+            synced: syncedRepoMap.has(toGitHubId(repo.id)),
+            subscription: subscriptionMap.get(toGitHubId(repo.id)),
             stars: repo.stargazers_count ?? 0,
             permission: getPermissionLevel(repo.permissions)
           }))

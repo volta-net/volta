@@ -195,7 +195,7 @@ export async function syncRepositoryInfo(accessToken: string, owner: string, rep
   const { data: repoData } = await octokit.rest.repos.get({ owner, repo })
 
   // Check if installation exists by account ID, create if not
-  const accountId = repoData.owner.id
+  const accountId = toGitHubId(repoData.owner.id)
   let [installation] = await db.select().from(schema.installations).where(eq(schema.installations.accountId, accountId))
 
   if (!installation) {
@@ -209,11 +209,11 @@ export async function syncRepositoryInfo(accessToken: string, owner: string, rep
   }
 
   // Check if repository exists by GitHub ID, create or update
-  let [repository] = await db.select().from(schema.repositories).where(eq(schema.repositories.githubId, repoData.id))
+  let [repository] = await db.select().from(schema.repositories).where(eq(schema.repositories.githubId, toGitHubId(repoData.id)))
 
   if (!repository) {
     [repository] = await db.insert(schema.repositories).values({
-      githubId: repoData.id,
+      githubId: toGitHubId(repoData.id),
       installationId: installation!.id,
       name: repoData.name,
       fullName: repoData.full_name,
@@ -249,7 +249,7 @@ export async function syncLabels(accessToken: string, owner: string, repo: strin
 
     // Use upsert to avoid race conditions
     await db.insert(schema.labels).values({
-      githubId: label.id,
+      githubId: toGitHubId(label.id),
       repositoryId,
       ...labelData
     }).onConflictDoUpdate({
@@ -382,7 +382,7 @@ export async function syncIssuesOnly(accessToken: string, owner: string, repo: s
     }
 
     const issueData = {
-      githubId: issue.id, // Store GitHub's ID for reference
+      githubId: toGitHubId(issue.id), // Store GitHub's ID for reference
       pullRequest: false,
       repositoryId,
       milestoneId,
@@ -472,7 +472,7 @@ export async function syncPullRequestsOnly(accessToken: string, owner: string, r
     }
 
     const prData = {
-      githubId: pr.id, // Store GitHub's ID for reference
+      githubId: toGitHubId(pr.id), // Store GitHub's ID for reference
       pullRequest: true,
       repositoryId,
       milestoneId,
@@ -520,7 +520,7 @@ export async function syncPullRequestsOnly(accessToken: string, owner: string, r
     await syncIssueAssignees(prId, pr.assignees || [])
 
     // Sync labels
-    await syncIssueLabels(prId, pr.labels.map(l => l.id))
+    await syncIssueLabels(prId, pr.labels.map(l => toGitHubId(l.id)))
 
     // Sync requested reviewers
     const reviewers = (pr.requested_reviewers as any[])?.filter(r => r.id) || []
@@ -554,7 +554,7 @@ export async function syncPullRequestsOnly(accessToken: string, owner: string, r
 }
 
 // Helper: sync issue assignees
-async function syncIssueAssignees(issueId: number, assignees: { id: number, login: string, avatar_url: string }[]) {
+async function syncIssueAssignees(issueId: number, assignees: { id: GitHubId, login: string, avatar_url: string }[]) {
   // Get existing assignees
   const existingAssignees = await db
     .select()
@@ -572,7 +572,7 @@ async function syncIssueAssignees(issueId: number, assignees: { id: number, logi
       avatar_url: assignee.avatar_url
     })
     if (dbUserId) {
-      newAssigneeDbIds.set(assignee.id, dbUserId)
+      newAssigneeDbIds.set(toGitHubId(assignee.id), dbUserId)
     }
   }
 
@@ -645,7 +645,7 @@ async function syncIssueLabels(issueId: number, labelGithubIds: number[]) {
 }
 
 // Helper: sync issue requested reviewers
-async function syncIssueRequestedReviewers(issueId: number, reviewers: { id: number, login: string, avatar_url?: string }[]) {
+async function syncIssueRequestedReviewers(issueId: number, reviewers: { id: GitHubId, login: string, avatar_url?: string }[]) {
   // Get existing reviewers
   const existingReviewers = await db
     .select()
@@ -663,7 +663,7 @@ async function syncIssueRequestedReviewers(issueId: number, reviewers: { id: num
       avatar_url: reviewer.avatar_url
     })
     if (dbUserId) {
-      newReviewerDbIds.set(reviewer.id, dbUserId)
+      newReviewerDbIds.set(toGitHubId(reviewer.id), dbUserId)
     }
   }
 
@@ -730,7 +730,7 @@ async function syncIssueComments(octokit: Octokit, owner: string, repo: string, 
 
       // Use upsert to avoid race conditions
       await db.insert(schema.issueComments).values({
-        githubId: comment.id,
+        githubId: toGitHubId(comment.id),
         ...commentData
       }).onConflictDoUpdate({
         target: schema.issueComments.githubId,
@@ -780,7 +780,7 @@ async function syncPRReviews(octokit: Octokit, owner: string, repo: string, prNu
 
       // Use upsert to avoid race conditions
       await db.insert(schema.issueReviews).values({
-        githubId: review.id,
+        githubId: toGitHubId(review.id),
         ...reviewData
       }).onConflictDoUpdate({
         target: schema.issueReviews.githubId,
@@ -822,7 +822,7 @@ async function syncPRReviewComments(octokit: Octokit, owner: string, repo: strin
       if (comment.pull_request_review_id) {
         const [review] = await db.select({ id: schema.issueReviews.id })
           .from(schema.issueReviews)
-          .where(eq(schema.issueReviews.githubId, comment.pull_request_review_id))
+          .where(eq(schema.issueReviews.githubId, toGitHubId(comment.pull_request_review_id)))
         reviewId = review?.id ?? null
       }
 
@@ -843,7 +843,7 @@ async function syncPRReviewComments(octokit: Octokit, owner: string, repo: strin
 
       // Use upsert to avoid race conditions
       await db.insert(schema.issueReviewComments).values({
-        githubId: comment.id,
+        githubId: toGitHubId(comment.id),
         ...commentData
       }).onConflictDoUpdate({
         target: schema.issueReviewComments.githubId,
@@ -886,7 +886,7 @@ async function syncPRCheckRuns(octokit: Octokit, owner: string, repo: string, re
 
       // Use upsert to avoid race conditions
       await db.insert(schema.checkRuns).values({
-        githubId: check.id,
+        githubId: toGitHubId(check.id),
         ...checkData
       }).onConflictDoUpdate({
         target: schema.checkRuns.githubId,
@@ -1046,7 +1046,7 @@ export async function syncCollaborators(accessToken: string, owner: string, repo
         avatar_url: maintainer.avatar_url
       })
       if (dbUserId) {
-        maintainerDbIds.set(maintainer.id, dbUserId)
+        maintainerDbIds.set(toGitHubId(maintainer.id), dbUserId)
       }
     }
 
@@ -1067,7 +1067,7 @@ export async function syncCollaborators(accessToken: string, owner: string, repo
     // Store each collaborator
     for (const maintainer of maintainers) {
       try {
-        const dbUserId = maintainerDbIds.get(maintainer.id)
+        const dbUserId = maintainerDbIds.get(toGitHubId(maintainer.id))
         if (!dbUserId) continue
 
         // Determine permission level
