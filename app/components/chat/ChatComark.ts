@@ -1,4 +1,4 @@
-import highlight from '@comark/vue/plugins/highlight'
+import highlight from '@comark/plugin-shiki'
 import ChatIssue from './ChatIssue.vue'
 
 export default defineMarkdownComponent({

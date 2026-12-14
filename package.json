@@ -15,6 +15,7 @@
   "dependencies": {
     "@ai-sdk/gateway": "^4.0.167",
     "@ai-sdk/vue": "^4.0.195",
+    "@comark/plugin-shiki": "^0.10.1",
     "@comark/vue": "^0.10.1",
     "@electric-sql/pglite": "^0.6.3",
     "@iconify-json/lucide": "^1.2.165",
@@ -41,7 +42,7 @@
     "drizzle-orm": "^0.45.4",
     "nuxt": "^4.7.1",
     "nuxt-auth-utils": "^0.6.4",
-    "octokit": "^5.0.7",
+    "octokit": "5.0.5",
     "postgres": "^3.4.11",
     "shiki": "^4.6.1",
     "tailwindcss": "^4.3.5",
