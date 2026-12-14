@@ -56,7 +56,7 @@ export async function getUserFavoriteRepoIds(userId: number): Promise<number[]> 
 }
 
 interface GitHubUser {
-  id: number
+  id: GitHubId
   login: string
   avatar_url?: string
   name?: string
@@ -70,11 +70,13 @@ interface GitHubUser {
  * Returns the internal database ID.
  */
 export async function ensureUser(user: GitHubUser): Promise<number | null> {
+  const githubId = toGitHubId(user.id)
+
   try {
     // Use upsert to avoid race conditions when multiple webhooks process the same user
     // Only update shadow users (registered = false) to preserve registered user data
     const [result] = await db.insert(schema.users).values({
-      githubId: user.id,
+      githubId,
       login: user.login,
       avatarUrl: user.avatar_url,
       name: user.name,
@@ -99,13 +101,13 @@ export async function ensureUser(user: GitHubUser): Promise<number | null> {
       const [existingUser] = await db
         .select({ id: schema.users.id })
         .from(schema.users)
-        .where(eq(schema.users.githubId, user.id))
+        .where(eq(schema.users.githubId, githubId))
       return existingUser?.id ?? null
     }
 
     return result.id
   } catch (error) {
-    console.debug('[users] Failed to ensure user:', user.id, error)
+    console.debug('[users] Failed to ensure user:', githubId, error)
     return null
   }
 }

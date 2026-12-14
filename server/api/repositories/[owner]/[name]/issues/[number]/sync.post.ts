@@ -168,7 +168,7 @@ async function syncIssueFromGitHub(
     // Sync labels
     const labelGithubIds = prData.labels
       .filter(l => typeof l === 'object' && 'id' in l)
-      .map(l => l.id)
+      .map(l => toGitHubId(l.id))
     await syncLabels(issueId, labelGithubIds)
 
     // Sync requested reviewers
@@ -241,7 +241,7 @@ async function syncIssueFromGitHub(
 }
 
 // Helper functions
-async function syncAssignees(issueId: number, assignees: { id: number, login: string, avatar_url: string }[]) {
+async function syncAssignees(issueId: number, assignees: { id: GitHubId, login: string, avatar_url: string }[]) {
   const existingAssignees = await db
     .select()
     .from(schema.issueAssignees)
@@ -257,7 +257,7 @@ async function syncAssignees(issueId: number, assignees: { id: number, login: st
       avatar_url: assignee.avatar_url
     })
     if (dbUserId) {
-      newAssigneeDbIds.set(assignee.id, dbUserId)
+      newAssigneeDbIds.set(toGitHubId(assignee.id), dbUserId)
     }
   }
 
@@ -323,7 +323,7 @@ async function syncLabels(issueId: number, labelGithubIds: number[]) {
   }
 }
 
-async function syncRequestedReviewers(issueId: number, reviewers: { id: number, login: string, avatar_url?: string }[]) {
+async function syncRequestedReviewers(issueId: number, reviewers: { id: GitHubId, login: string, avatar_url?: string }[]) {
   const existingReviewers = await db
     .select()
     .from(schema.issueRequestedReviewers)
@@ -339,7 +339,7 @@ async function syncRequestedReviewers(issueId: number, reviewers: { id: number, 
       avatar_url: reviewer.avatar_url
     })
     if (dbUserId) {
-      newReviewerDbIds.set(reviewer.id, dbUserId)
+      newReviewerDbIds.set(toGitHubId(reviewer.id), dbUserId)
     }
   }
 
@@ -393,14 +393,14 @@ async function syncComments(octokit: Octokit, owner: string, repo: string, issue
     }
 
     const existing = await db.query.issueComments.findFirst({
-      where: eq(schema.issueComments.githubId, comment.id)
+      where: eq(schema.issueComments.githubId, toGitHubId(comment.id))
     })
 
     if (existing) {
       await db.update(schema.issueComments).set(commentData).where(eq(schema.issueComments.id, existing.id))
     } else {
       await db.insert(schema.issueComments).values({
-        githubId: comment.id,
+        githubId: toGitHubId(comment.id),
         ...commentData
       })
     }
@@ -436,14 +436,14 @@ async function syncReviews(octokit: Octokit, owner: string, repo: string, prNumb
     }
 
     const existing = await db.query.issueReviews.findFirst({
-      where: eq(schema.issueReviews.githubId, review.id)
+      where: eq(schema.issueReviews.githubId, toGitHubId(review.id))
     })
 
     if (existing) {
       await db.update(schema.issueReviews).set(reviewData).where(eq(schema.issueReviews.id, existing.id))
     } else {
       await db.insert(schema.issueReviews).values({
-        githubId: review.id,
+        githubId: toGitHubId(review.id),
         ...reviewData
       })
     }
@@ -472,7 +472,7 @@ async function syncReviewComments(octokit: Octokit, owner: string, repo: string,
     if (comment.pull_request_review_id) {
       const [review] = await db.select({ id: schema.issueReviews.id })
         .from(schema.issueReviews)
-        .where(eq(schema.issueReviews.githubId, comment.pull_request_review_id))
+        .where(eq(schema.issueReviews.githubId, toGitHubId(comment.pull_request_review_id)))
       reviewId = review?.id ?? null
     }
 
@@ -492,14 +492,14 @@ async function syncReviewComments(octokit: Octokit, owner: string, repo: string,
     }
 
     const existing = await db.query.issueReviewComments.findFirst({
-      where: eq(schema.issueReviewComments.githubId, comment.id)
+      where: eq(schema.issueReviewComments.githubId, toGitHubId(comment.id))
     })
 
     if (existing) {
       await db.update(schema.issueReviewComments).set(commentData).where(eq(schema.issueReviewComments.id, existing.id))
     } else {
       await db.insert(schema.issueReviewComments).values({
-        githubId: comment.id,
+        githubId: toGitHubId(comment.id),
         ...commentData
       })
     }

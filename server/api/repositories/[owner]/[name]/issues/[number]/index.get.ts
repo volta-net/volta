@@ -281,7 +281,7 @@ async function syncIssueFromGitHub(accessToken: string, issue: any) {
     await syncAssignees(issue.id, ghPr.assignees || [])
 
     // Sync labels
-    await syncLabels(issue.id, ghPr.labels.map(l => l.id))
+    await syncLabels(issue.id, ghPr.labels.map(l => toGitHubId(l.id)))
 
     // Sync requested reviewers
     const reviewers = (ghPr.requested_reviewers as any[])?.filter(r => r.id) || []
@@ -353,7 +353,7 @@ async function syncIssueFromGitHub(accessToken: string, issue: any) {
   }
 }
 
-async function syncAssignees(issueId: number, assignees: { id: number, login: string, avatar_url: string }[]) {
+async function syncAssignees(issueId: number, assignees: { id: GitHubId, login: string, avatar_url: string }[]) {
   // Get existing assignees
   const existingAssignees = await db
     .select()
@@ -371,7 +371,7 @@ async function syncAssignees(issueId: number, assignees: { id: number, login: st
       avatar_url: assignee.avatar_url
     })
     if (dbUserId) {
-      newAssigneeDbIds.set(assignee.id, dbUserId)
+      newAssigneeDbIds.set(toGitHubId(assignee.id), dbUserId)
     }
   }
 
@@ -443,7 +443,7 @@ async function syncLabels(issueId: number, labelGithubIds: number[]) {
   }
 }
 
-async function syncRequestedReviewers(issueId: number, reviewers: { id: number, login: string, avatar_url?: string }[]) {
+async function syncRequestedReviewers(issueId: number, reviewers: { id: GitHubId, login: string, avatar_url?: string }[]) {
   // Get existing reviewers
   const existingReviewers = await db
     .select()
@@ -461,7 +461,7 @@ async function syncRequestedReviewers(issueId: number, reviewers: { id: number, 
       avatar_url: reviewer.avatar_url
     })
     if (dbUserId) {
-      newReviewerDbIds.set(reviewer.id, dbUserId)
+      newReviewerDbIds.set(toGitHubId(reviewer.id), dbUserId)
     }
   }
 
@@ -521,14 +521,14 @@ async function syncComments(accessToken: string, owner: string, repo: string, is
 
     // Look up by GitHub ID
     const existing = await db.query.issueComments.findFirst({
-      where: eq(schema.issueComments.githubId, comment.id)
+      where: eq(schema.issueComments.githubId, toGitHubId(comment.id))
     })
 
     if (existing) {
       await db.update(schema.issueComments).set(commentData).where(eq(schema.issueComments.id, existing.id))
     } else {
       await db.insert(schema.issueComments).values({
-        githubId: comment.id,
+        githubId: toGitHubId(comment.id),
         ...commentData
       })
     }
@@ -568,14 +568,14 @@ async function syncReviews(accessToken: string, owner: string, repo: string, prN
 
     // Look up by GitHub ID
     const existing = await db.query.issueReviews.findFirst({
-      where: eq(schema.issueReviews.githubId, review.id)
+      where: eq(schema.issueReviews.githubId, toGitHubId(review.id))
     })
 
     if (existing) {
       await db.update(schema.issueReviews).set(reviewData).where(eq(schema.issueReviews.id, existing.id))
     } else {
       await db.insert(schema.issueReviews).values({
-        githubId: review.id,
+        githubId: toGitHubId(review.id),
         ...reviewData
       })
     }
@@ -608,7 +608,7 @@ async function syncReviewComments(accessToken: string, owner: string, repo: stri
     if (comment.pull_request_review_id) {
       const [review] = await db.select({ id: schema.issueReviews.id })
         .from(schema.issueReviews)
-        .where(eq(schema.issueReviews.githubId, comment.pull_request_review_id))
+        .where(eq(schema.issueReviews.githubId, toGitHubId(comment.pull_request_review_id)))
       reviewId = review?.id ?? null
     }
 
@@ -629,14 +629,14 @@ async function syncReviewComments(accessToken: string, owner: string, repo: stri
 
     // Look up by GitHub ID
     const existing = await db.query.issueReviewComments.findFirst({
-      where: eq(schema.issueReviewComments.githubId, comment.id)
+      where: eq(schema.issueReviewComments.githubId, toGitHubId(comment.id))
     })
 
     if (existing) {
       await db.update(schema.issueReviewComments).set(commentData).where(eq(schema.issueReviewComments.id, existing.id))
     } else {
       await db.insert(schema.issueReviewComments).values({
-        githubId: comment.id,
+        githubId: toGitHubId(comment.id),
         ...commentData
       })
     }

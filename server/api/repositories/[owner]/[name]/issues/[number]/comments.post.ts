@@ -70,7 +70,7 @@ export default defineEventHandler(async (event) => {
       body: body.body.trim()
     })
 
-    commentId = comment.id
+    commentId = toGitHubId(comment.id)
     commentHtmlUrl = comment.html_url
   }
 
