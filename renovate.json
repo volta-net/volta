@@ -11,6 +11,9 @@
   }, {
     "matchPackageNames": ["vue-tsc"],
     "allowedVersions": "!/^3\\.3\\.1[234]$/"
+  }, {
+    "matchPackageNames": ["octokit"],
+    "allowedVersions": "<5.0.6"
   }],
   "postUpdateOptions": ["pnpmDedupe"]
 }
