@@ -43,7 +43,7 @@
     "nuxt": "^4.7.1",
     "nuxt-auth-utils": "^0.6.5",
     "octokit": "^5.0.7",
-    "postgres": "^3.4.11",
+    "postgres": "^4.3.0",
     "shiki": "^4.6.1",
     "tailwindcss": "^4.3.5",
     "tiptap-extension-code-block-shiki": "^1.2.0",
